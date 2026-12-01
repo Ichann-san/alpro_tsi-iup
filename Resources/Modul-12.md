@@ -1,757 +1,187 @@
-# Module 12 — Exploratory Data Analysis
+# Week 15 · Module 12 · Exploratory Data Analysis
 
-> **Course:** Algorithms and Programming  
-> **Programming language:** Python  
-> **Supported runtime:** Python 3.10 or later  
-> **Primary libraries:** pandas, NumPy, Matplotlib  
-> **Resource type:** Technical learning module  
-> **Practical notebook:** Deferred to `../Practice/Modul_12.ipynb`  
-> **Estimated study time:** 5 hours
+**Algorithms and Programming | TSI International Undergraduate Program**
 
-## 1. Module scope
+**Study format**
 
-Exploratory data analysis (EDA) is a structured investigation of a dataset's schema, quality, distributions, and relationships before formal modelling or decision-making. EDA combines computation with domain interpretation. A chart or statistic is evidence about the observed data and collection process; it is not automatically a causal conclusion.
+Read the worked tables, then try the interpretation questions with a calculator or by hand.
 
-This module introduces pandas `Series` and `DataFrame` objects, tabular ingestion, schema inspection, missing and duplicate data, selection, aggregation, NumPy arrays, and Matplotlib's object-oriented plotting interface.
+**Prerequisites**
 
-<!-- TODO(media): Add an animation of the EDA workflow from raw table through schema validation, quality audit, transformation, aggregation, visualization, and documented findings. Suggested path: ../Assets/Module-12/eda-workflow.mp4 -->
+Percentages, averages, and basic familiarity with rows and columns.
 
-## 2. Learning outcomes
+## 1. What EDA helps you find
 
-After completing this module, a student should be able to:
+Exploratory data analysis, or **EDA**, is the process of looking through data to understand what was recorded, spot quality problems, and describe patterns worth investigating. You move between tables, summaries, and charts as new questions come up. An unexpected chart can send you back to the original records. [NIST Engineering Statistics Handbook](https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm)
 
-1. **Load** a tabular dataset with explicit parsing assumptions.
-2. **Inspect** shape, labels, data types, missingness, uniqueness, and representative rows.
-3. **Distinguish** storage dtype from a variable's analytical meaning.
-4. **Select and filter** rows and columns with `loc`, `iloc`, and Boolean masks.
-5. **Apply** documented missing-value and duplicate policies.
-6. **Compute** grouped summary statistics with pandas.
-7. **Construct** and interpret NumPy arrays using shape, axes, dtype, vectorization, and broadcasting.
-8. **Create** labelled plots with Matplotlib's Figure/Axes interface.
-9. **Match** a visualization to variable types and analytical questions.
-10. **Report** limitations, provenance, transformations, and non-causal boundaries.
+After this module, you should be able to:
 
-## 3. Environment and compatibility
+- define what a row represents and identify each variable's type and unit;
+- choose and justify a policy for missing, repeated, and invalid values;
+- calculate and interpret summaries, including a pooled defect rate;
+- select a chart for a question about distributions, comparisons, or relationships;
+- report an observation with its denominator, evidence, and limitations.
 
-Module examples target this Python 3.10-compatible profile:
-
-```text
-Python      3.10+
-pandas      2.3.x
-NumPy       2.2.x
-Matplotlib  3.10.x
-```
-
-Install into an isolated environment:
-
-```console
-python -m pip install "pandas>=2.3,<3" "numpy>=2.2,<2.3" "matplotlib>=3.10,<3.11"
-```
-
-Verify:
-
-```python
-import numpy as np
-import pandas as pd
-
-print(pd.__version__)
-print(np.__version__)
-
-assert tuple(int(part) for part in pd.__version__.split(".")[:2]) >= (2, 3)
-assert tuple(int(part) for part in np.__version__.split(".")[:2]) >= (2, 2)
-```
-
-Patch versions may differ. Exact table display, inferred dtypes, and chart rendering can vary between compatible releases.
-
-> **Plot verification status:** Matplotlib was not installed in the authoring environment. The plotting snippets follow Matplotlib's documented Figure/Axes interface [5] but remain locally unexecuted until the practical environment is prepared.
-
-## 4. EDA contract
-
-An EDA report should identify:
-
-- data source and retrieval date;
-- observational unit represented by one row;
-- population and sampling mechanism;
-- variable definitions, units, and valid ranges;
-- parsing and transformation steps;
-- missing-value and duplicate policies;
-- descriptive results;
-- anomalies requiring domain review;
-- limits of inference; and
-- code and dependency versions required to reproduce results.
-
-Without an observational-unit definition, duplicate detection and aggregation can be conceptually wrong.
-
-## 5. Tabular data model
-
-In pandas:
-
-- a `DataFrame` is a two-dimensional labelled table whose columns can use different dtypes; and
-- a `Series` is a one-dimensional labelled array and commonly represents one DataFrame column [1].
-
-```python
-import pandas as pd
-
-students = pd.DataFrame(
-    {
-        "student_id": ["S001", "S002", "S003"],
-        "program": ["CS", "IS", "CS"],
-        "score": [82.0, 75.5, 91.0],
-    }
-)
-
-scores = students["score"]
-
-print(students.shape)
-print(type(scores).__name__)
-
-assert students.shape == (3, 3)
-assert isinstance(scores, pd.Series)
-assert scores.mean() == 82.83333333333333
-```
-
-Expected output:
-
-```text
-(3, 3)
-Series
-```
-
-The **index** labels rows; column labels identify variables. Labels and integer positions are different access systems.
-
-## 6. Analytical variable types
-
-Storage dtype does not fully define analytical meaning.
-
-| Analytical type | Examples | Typical operations |
+| Activity | Main question | Production example |
 | --- | --- | --- |
-| Identifier | Student ID, transaction code | equality, uniqueness, joins |
-| Nominal category | Department, region | counts, proportions |
-| Ordinal category | Low, medium, high | ordered comparison |
-| Discrete numeric | Number of attempts | counts, integer summaries |
-| Continuous numeric | Temperature, duration | distributions, numeric summaries |
-| Temporal | Timestamp, date | ordering, intervals, resampling |
-| Free text | Comment, description | length, tokens, domain parsing |
-
-A numeric-looking identifier should not be averaged. A category encoded as `0` and `1` still requires semantic labels.
-
-## 7. Loading tabular data
-
-pandas supplies `read_*` functions such as `read_csv()` and corresponding `to_*` methods [2].
-
-Self-contained CSV example:
-
-```python
-from io import StringIO
-
-import pandas as pd
-
-csv_text = """station,timestamp,temperature_c,humidity_pct
-A,2026-08-01 08:00,21.0,50
-A,2026-08-01 09:00,21.5,55
-B,2026-08-01 08:00,,60
-B,2026-08-01 08:00,,60
-C,2026-08-01 08:00,35.0,45
-"""
+| Exploration | What patterns or quality issues appear in these records? | Do some batches take unusually long? |
+| Hypothesis testing | Is the evidence consistent with a specified claim under a stated analysis plan? | Is an observed difference between lines larger than we would expect from chance under a particular model? |
+| Prediction | How well can past data estimate an unknown outcome? | How accurately can we forecast the duration of a future batch? |
 
-readings = pd.read_csv(
-    StringIO(csv_text),
-    dtype={"station": "string"},
-    parse_dates=["timestamp"],
-)
-
-assert readings.shape == (5, 4)
-assert str(readings["station"].dtype) == "string"
-assert pd.api.types.is_datetime64_any_dtype(readings["timestamp"])
-```
-
-### 7.1 Ingestion decisions
-
-Specify where relevant:
+EDA can suggest a hypothesis. A follow-up analysis can test it using an appropriate design and assumptions. Holding out new data for that follow-up helps avoid treating a pattern found by exploration as independent confirmation.
 
-- delimiter and quoting;
-- header row;
-- text encoding;
-- missing-value markers;
-- selected columns;
-- expected dtypes;
-- date parsing;
-- decimal and thousands separators;
-- invalid-row policy; and
-- chunking for large input.
+<!-- TODO(media): Show how the analyst moves between the raw table, an inspection checklist, summaries, and a follow-up question. -->
 
-Type inference is a convenience, not a substitute for schema validation.
+## 2. Start with the source and the unit of observation
 
-## 8. First inspection
+The worked example uses a **synthetic training log**. The intended unit of observation is one completed production batch. The table covers three dates. In a real study, record who exported the log, which dates or lines it covers, whether any batches were excluded, and how measurements and defect counts were collected. A **population** is the set you want to learn about. A **sample** is the portion observed. A short log can describe the recorded batches, while drawing conclusions about the factory requires evidence that the log covers the relevant conditions.
 
-Immediately inspect:
+Here are the raw rows. A dash marks an unrecorded value.
 
-```python
-assert readings.shape == (5, 4)
-assert readings.columns.tolist() == [
-    "station",
-    "timestamp",
-    "temperature_c",
-    "humidity_pct",
-]
+| Batch ID | Date | Line | Shift | Units produced | Defective units | Duration (min) |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| B01 | Dec 1 | A | Day | 100 | 2 | 22 |
+| B02 | Dec 1 | A | Day | 200 | 8 | 24 |
+| B03 | Dec 1 | A | Night | 50 | 3 | 26 |
+| B04 | Dec 2 | B | Day | 100 | 3 | 28 |
+| B05 | Dec 2 | b | Night | 50 | 2 | 30 |
+| B06 | Dec 2 | B | Night | 100 | 8 | 50 |
+| B07 | Dec 3 | B | Day | 100 | 4 | - |
+| B08 | Dec 3 | A | Day | 80 | 83 | 27 |
+| B02 | Dec 1 | A | Day | 200 | 8 | 24 |
 
-preview = readings.head(3)
-missing = readings.isna().sum()
-duplicates = readings.duplicated().sum()
+There are nine rows and seven columns. Batch ID is a **candidate key**, a column expected to identify each observation uniquely. Confirm that the data source really uses it that way before removing a repeated ID. In an event log, one batch could legitimately have several rows.
 
-print(missing.to_dict())
-print(duplicates)
+### Read column types by their meaning
 
-assert missing.to_dict() == {
-    "station": 0,
-    "timestamp": 0,
-    "temperature_c": 2,
-    "humidity_pct": 0,
-}
-assert duplicates == 1
-```
+| Type | Example | Appropriate first operation |
+| --- | --- | --- |
+| Identifier | Batch ID | Check uniqueness and use it to locate records |
+| Nominal category | Line or shift | Count or compare groups |
+| Ordinal category | Inspection grade such as low, medium, high | Compare ordered levels |
+| Discrete number | Units produced or defective units | Count, sum, or find proportions |
+| Continuous measurement | Duration in minutes, even if rounded to whole minutes | Examine its distribution and spread |
+| Temporal value | Production date | Order observations and check the time window |
 
-Expected output:
+A line code stored as a number still represents a category. A date stored as text still needs calendar order. Ask what a value means before deciding how to summarize it.
 
-```text
-{'station': 0, 'timestamp': 0, 'temperature_c': 2, 'humidity_pct': 0}
-1
-```
+## 3. Inspect the raw table
 
-Inspection checklist:
+Start with table shape, column names, units, data types, and representative rows. Then look for missing values, unexpected categories, repeated keys, and values that violate the process rules. For a defect rate, the relevant rules are whole counts, positive production, and defective units between zero and produced units. A zero count is a real measurement. A missing count tells you the measurement is unknown.
 
-1. `shape`: row and column count;
-2. `columns`: expected labels;
-3. `head()` and `tail()`: parsing symptoms;
-4. `dtypes`: storage interpretation;
-5. `info()`: non-null counts and memory summary;
-6. `isna().sum()`: missing counts;
-7. `duplicated().sum()`: exact duplicates;
-8. `nunique()`: cardinality;
-9. `describe()`: numeric or categorical summaries; and
-10. domain constraints: valid ranges and combinations.
+### Record each quality decision
 
-Do not print an entire large table as a substitute for structured checks.
+| Finding | Policy for this example | Reason |
+| --- | --- | --- |
+| B02 repeats with the same fields | Keep one row after confirming both came from the same export event | Counting both would give one batch extra weight |
+| Line value `b` occurs once | Standardize it to `B` after confirming the line code list | Letter case would otherwise split one line into two groups |
+| B07 is missing duration | Keep B07 for count and defect summaries. Exclude its missing duration from duration summaries | Its production and defect measurements are present |
+| B08 has 83 defective units out of 80 produced | Flag the row for correction and exclude it from this worked analysis | The counts violate the process rule |
 
-<!-- TODO(media): Add an annotated DataFrame visual explaining index, columns, dtype, shape, missing cells, and duplicate rows. Suggested path: ../Assets/Module-12/dataframe-anatomy.png -->
+The analysis keeps seven batches for defect summaries and six for duration summaries. Record those two denominators alongside the results. Preserve the raw table and record which rows were changed or excluded.
 
-## 9. Missing data
+For missing values, consider whether the absence is related to the outcome. If longer batches are more likely to lack a recorded finish time, the observed durations may be systematically low. Replacing a missing time with the median would reduce the apparent spread and would require an explicit justification. Recovering the measurement from a source log may be preferable if that record exists.
 
-pandas uses different missing sentinels according to dtype. Use `isna()` or `notna()` rather than equality comparisons [3].
+## 4. Summarize one variable at a time
 
-Missingness policy is a domain decision:
+**Univariate exploration** looks at one variable. Start with counts and proportions for categories. For example, four of seven retained batches are from line B, about 57%. Always name the denominator. That percentage describes batches. A proportion based on total units produced answers a different question.
 
-- retain and report;
-- remove affected rows or columns;
-- impute from a documented rule;
-- use a model capable of handling missingness;
-- recover from an authoritative source; or
-- create an explicit “unknown” category when semantically valid.
+For durations, the six observed values in ascending order are `22, 24, 26, 28, 30, 50` minutes.
 
-### 9.1 Imputation example
+| Statistic | Worked result | What it describes |
+| --- | --- | --- |
+| Count | 6 observed values | Number included |
+| Minimum and maximum | 22 and 50 min | Observed endpoints |
+| Range | 50 - 22 = 28 min | Distance between endpoints |
+| Mean | 180 / 6 = 30 min | Total duration divided by the observed count |
+| Median | (26 + 28) / 2 = 27 min | Middle location |
+| First and third quartiles | 24 and 30 min | Middle positions of the lower and upper halves |
+| Interquartile range (IQR) | 30 - 24 = 6 min | Spread between those quartiles |
+| Sample variance | 520 / (6 - 1) = 104 min² | Squared spread around the mean |
+| Sample standard deviation | √104 ≈ 10.2 min | Spread around the mean in the original unit |
 
-```python
-temperature_median = readings["temperature_c"].median()
+A **quantile** marks a position in ordered data. Quartiles correspond to the 25%, 50%, and 75% positions under a chosen calculation rule. This example takes the median of each half for the first and third quartiles. Other quantile methods can yield different values on small datasets, so record the convention when it matters.
 
-cleaned = readings.drop_duplicates().copy()
-cleaned["temperature_c"] = cleaned["temperature_c"].fillna(
-    temperature_median
-)
+To obtain the sum of squared deviations for the variance, subtract 30 from every duration, square each difference, and add the squares. This gives `64 + 36 + 16 + 4 + 0 + 400 = 520`. Sample variance uses `n - 1` when estimating variance from a sample. A population variance describing the entire set of interest uses `n`.
 
-print(cleaned.shape)
-print(cleaned["temperature_c"].isna().sum())
+### Describe shape and investigate unusual values
 
-assert cleaned.shape == (4, 4)
-assert cleaned["temperature_c"].isna().sum() == 0
-assert temperature_median == 21.5
-```
+Most observations are between 22 and 30 minutes, with one more distant value at 50. This gives the observed values a longer right tail and pulls the mean above the median. With six measurements, describe this as a pattern in these records.
 
-Expected output:
+One common **outlier screening** rule flags observations below `Q1 - 1.5 × IQR` or above `Q3 + 1.5 × IQR`. With the quartile convention above, the upper fence is `30 + 1.5 × 6 = 39` minutes. B06 exceeds it. The flag prompts a source check. If its 50 minutes reflect a documented stoppage, retain it for a summary of actual production and explain the event. If you report routine runs separately, describe that selection and show how the result changes.
 
-```text
-(4, 4)
-0
-```
+<!-- TODO(media): Mark the six durations on a number line and show how the mean and upper fence respond to the 50-minute batch. -->
 
-Median imputation changes the distribution and reduces observed variability. It is used here as a mechanical example, not a universal recommendation. Record which rows were imputed if traceability matters.
+## 5. Compare groups using the right denominator
 
-## 10. Duplicate policy
+**Bivariate exploration** compares two variables. Here, line is categorical and defect rate is numerical. The rate for a line is its total defective units divided by its total produced units.
 
-`duplicated()` detects exact or subset-based repeated rows. A repeated row is not necessarily erroneous:
+| Line | Included batches | Produced | Defective | Defective units / produced units |
+| --- | ---: | ---: | ---: | ---: |
+| A | 3 | 350 | 13 | 3.71% |
+| B | 4 | 350 | 17 | 4.86% |
+| All | 7 | 700 | 30 | 4.29% |
 
-- several events can legitimately share values;
-- repeated measurements may be distinct observations;
-- a one-to-many table naturally repeats entity identifiers; and
-- exact duplicates can result from ingestion duplication.
+The pooled rate is `30 / 700 ≈ 4.29%`. Each produced unit contributes equally. The unweighted mean of the seven batch rates is `(2% + 4% + 6% + 3% + 4% + 8% + 4%) / 7 ≈ 4.43%`. That summary gives equal weight to each batch. Use the pooled rate to estimate the fraction of produced units recorded as defective and the batch-rate mean to describe the average of the observed batch percentages.
 
-Define a candidate key from the observational unit:
+A pooled chart can also hide differences in group composition. Show group counts alongside group rates. If product mix or inspection procedures differ by line, compare like groups before interpreting a line difference.
 
-```python
-key_columns = ["station", "timestamp"]
-duplicate_keys = readings.duplicated(subset=key_columns, keep=False)
+## 6. Explore relationships and time patterns
 
-flagged = readings.loc[duplicate_keys, key_columns]
+A scatter plot can compare two numbers, such as produced units and duration. Each dot represents a batch with both measurements. When inspecting a scatter plot, note direction, spread, clusters, gaps, and isolated points. B02 and B06 illustrate why a single pattern may be misleading. B02 produced 200 units in 24 minutes, while B06 produced 100 in 50 minutes. The recorded durations alone cannot establish whether batch size, a stoppage, or another condition accounts for the gap.
 
-assert len(flagged) == 2
-```
+**Correlation** summarizes the strength and direction of an association. Pearson's correlation measures linear association. A value near zero can occur even when a nonlinear relationship exists, so inspect the plot. A single distant observation can also affect the coefficient. A **confounder** is a factor associated with both the comparison and the outcome that may account for part of the observed association. Product type could confound a line comparison if lines handle different products and those products have different defect risks.
 
-Investigate before deletion. `drop_duplicates()` encodes a retention policy through `keep` and selected columns.
+**Multivariate exploration** adds context from more than two variables. For example, compare the association between size and duration across lines and inspect whether the day or night shift changes the pattern. Small subgroups can be unstable. Report their sample sizes and phrase results as observations about these batches.
 
-## 11. Row and column selection
+For ordered time data, mark gaps and distinguish counts from rates. In this table, all line A batches in the analysis occur on Dec 1, while line B contributes Dec 2 and Dec 3. Line and date are entangled. Comparing these seven records cannot separate a line effect from a date effect.
 
-### 11.1 Label-based `loc`
+## 7. Choose charts by the question
 
-`df.loc[row_selector, column_selector]` uses labels and Boolean masks.
+| Question | Starting chart | What to check |
+| --- | --- | --- |
+| How many batches fall into each category? | Bar chart | Give the categories and counts. Start the count axis at zero. |
+| How are measured durations distributed? | Histogram, or a dot plot for this small sample | Include units. Histogram bin width changes the visible pattern. |
+| Do duration distributions differ by line? | Side-by-side dot plots or box plots | Use the same scale and show group sample sizes. |
+| Do size and duration vary together? | Scatter plot | Label both units and identify missing pairs and unusual points. |
+| How does defect rate change over time? | Line chart of date-level rates | Use chronological order and state the units produced per date. |
 
-### 11.2 Position-based `iloc`
+A **histogram** groups numeric observations into intervals. A **bar chart** displays counts or values for separate categories. A **box plot** summarizes median and quartiles, with whiskers defined by a stated rule. For small samples, display the individual observations whenever possible so the viewer can see how much evidence supports the summary.
 
-`df.iloc[row_positions, column_positions]` uses zero-based integer positions.
+Give each chart a clear question, a title or caption, labels with units, and an interpretable scale. Use symbols or direct labels when color distinguishes groups.
 
-```python
-hot = cleaned.loc[
-    cleaned["temperature_c"] >= 25,
-    ["station", "temperature_c"],
-]
+<!-- TODO(media): Compare a duration dot plot, a line-level defect-rate chart, and a scatter plot of duration against batch size. -->
 
-first_two_rows = cleaned.iloc[:2, :]
+## 8. Where the Python libraries fit
 
-print(hot["station"].tolist())
+| Library | Main data model | Role in the workflow |
+| --- | --- | --- |
+| pandas | `DataFrame`, a labeled table, and `Series`, a labeled one-dimensional object | Read tables, filter records, check quality, and summarize by group |
+| NumPy | `ndarray`, an array with a single data type and one or more dimensions | Compute numerical summaries and apply operations to arrays |
+| Matplotlib | A Figure containing one or more Axes | Draw values and add labels, scales, legends, and annotations |
 
-assert hot["station"].tolist() == ["C"]
-assert first_two_rows.shape == (2, 4)
-```
+For a two-dimensional numerical array of batches by measurement, reducing NumPy axis 0 combines rows and gives one result per column. Reducing axis 1 combines columns and gives one result per row. Combining values is meaningful only when the measurements and units support that operation.
 
-Expected output:
+A pandas table keeps column names and can store a mix of identifiers, categories, and numerical variables. A NumPy array is useful when selected columns share a suitable numerical representation. Matplotlib can display the resulting observations or summaries. [pandas table model](https://pandas.pydata.org/docs/getting_started/intro_tutorials/01_table_oriented.html) · [NumPy beginner guide](https://numpy.org/doc/stable/user/absolute_beginners.html) · [Matplotlib Quick Start](https://matplotlib.org/stable/users/explain/quick_start.html)
 
-```text
-['C']
-```
+## 9. Report what the data supports
 
-Parenthesize combined Boolean conditions:
+An EDA report should give the source, time window, unit of observation, cleaning decisions, denominators, findings, and limitations. State which questions need more data or a different study design.
 
-```python
-selected = cleaned.loc[
-    (cleaned["humidity_pct"] >= 50)
-    & (cleaned["temperature_c"] < 30)
-]
+A short report for the worked log might read:
 
-assert len(selected) == 3
-```
+> The three-day training log yielded seven retained batches after one confirmed duplicate and one invalid record were excluded. Line B recorded 17 defective units out of 350 (4.86%) and line A recorded 13 out of 350 (3.71%). Line and date were entangled in the retained records. The six observed batch durations had a median of 27 minutes, with the 50-minute B06 batch flagged for review. Recover the missing B07 duration and collect records for both lines on the same dates and under comparable production conditions.
 
-Use `&`, `|`, and `~` for element-wise pandas Boolean expressions, not scalar `and`, `or`, and `not`.
+## 10. Study questions
 
-## 12. Derived columns
+1. What does one row represent? Which condition could make a repeated batch ID legitimate?
+2. Why can B07 contribute to the pooled defect rate? Which calculation excludes it?
+3. Recalculate the pooled rate if B07 is omitted from every summary. Explain what changed.
+4. Recalculate the mean and median duration without B06. What does this show about the two summaries?
+5. Choose a chart for comparing durations by line. How would you show the small number of observations?
+6. A supervisor attributes line B's higher observed rate to the machine. Write one evidence-based observation and one follow-up question.
+7. How would you document your chart and cleaning choices so another student could reproduce the same findings?
 
-Vectorized column operations express data-parallel transformations:
+**Previous resource**
 
-```python
-cleaned = cleaned.assign(
-    temperature_f=cleaned["temperature_c"] * 9 / 5 + 32,
-    humidity_fraction=cleaned["humidity_pct"] / 100,
-)
-
-assert cleaned["temperature_f"].round(1).tolist() == [
-    69.8,
-    70.7,
-    70.7,
-    95.0,
-]
-assert cleaned["humidity_fraction"].max() == 0.6
-```
-
-State units in column names or schema metadata. Derived columns should not overwrite raw measurements unless the transformation contract requires replacement.
-
-## 13. Summary statistics
-
-### 13.1 Univariate summaries
-
-For numeric data, examine:
-
-- count and missing count;
-- minimum and maximum;
-- mean and median;
-- quantiles;
-- standard deviation or robust spread;
-- impossible values; and
-- distribution shape.
-
-The mean is sensitive to extreme values. A median can conceal multimodality. No one statistic characterizes every distribution.
-
-### 13.2 Grouped summaries
-
-`groupby` follows a split–apply–combine model.
-
-```python
-station_summary = (
-    cleaned.groupby("station", as_index=False)
-    .agg(
-        observations=("temperature_c", "size"),
-        mean_temperature_c=("temperature_c", "mean"),
-        mean_humidity_pct=("humidity_pct", "mean"),
-    )
-    .sort_values("station")
-    .reset_index(drop=True)
-)
-
-print(station_summary["station"].tolist())
-
-assert station_summary["station"].tolist() == ["A", "B", "C"]
-assert station_summary["observations"].tolist() == [2, 1, 1]
-```
-
-Expected output:
-
-```text
-['A', 'B', 'C']
-```
-
-Aggregation changes the observational unit. After grouping by station, each output row represents a station summary, not one sensor reading.
-
-## 14. NumPy arrays
-
-NumPy's central `ndarray` is a homogeneous N-dimensional array. Important attributes include `ndim`, `shape`, `size`, and `dtype` [4].
-
-```python
-import numpy as np
-
-matrix = np.array(
-    [
-        [21.0, 50.0],
-        [21.5, 55.0],
-        [35.0, 45.0],
-    ],
-    dtype=np.float64,
-)
-
-print(matrix.shape)
-print(matrix.ndim)
-
-assert matrix.shape == (3, 2)
-assert matrix.ndim == 2
-assert matrix.size == 6
-assert matrix.dtype == np.float64
-```
-
-Expected output:
-
-```text
-(3, 2)
-2
-```
-
-An **axis** identifies a dimension:
-
-- `axis=0` aggregates down rows, producing one result per column;
-- `axis=1` aggregates across columns, producing one result per row.
-
-```python
-column_means = matrix.mean(axis=0)
-row_means = matrix.mean(axis=1)
-
-assert np.allclose(column_means, [25.8333333333, 50.0])
-assert np.allclose(row_means, [35.5, 38.25, 40.0])
-```
-
-<!-- TODO(media): Add a NumPy axes animation showing a 3×2 array aggregated along axis 0 and axis 1. Suggested path: ../Assets/Module-12/numpy-axes.gif -->
-
-## 15. Vectorization and broadcasting
-
-Vectorization applies array operations without an explicit Python loop. Broadcasting permits compatible shapes to participate in element-wise operations [4].
-
-```python
-temperatures = np.array([20.0, 25.0, 30.0])
-fahrenheit = temperatures * 9 / 5 + 32
-
-measurements = np.array(
-    [
-        [20.0, 50.0],
-        [25.0, 60.0],
-    ]
-)
-offsets = np.array([1.0, -5.0])
-adjusted = measurements + offsets
-
-assert np.allclose(fahrenheit, [68.0, 77.0, 86.0])
-assert np.allclose(adjusted, [[21.0, 45.0], [26.0, 55.0]])
-```
-
-Shapes are compatible from the trailing dimensions when each compared dimension is equal or one of them is `1`. Incompatible shapes raise `ValueError`.
-
-Vectorization can reduce Python interpreter overhead, but it may allocate large temporary arrays. Measure representative memory and runtime.
-
-## 16. NumPy views and copies
-
-NumPy slicing commonly returns a **view** sharing underlying data, unlike a Python list slice, which creates a new outer list.
-
-```python
-values = np.array([10, 20, 30, 40])
-view = values[1:3]
-view[0] = 99
-
-assert values.tolist() == [10, 99, 30, 40]
-
-independent = values[1:3].copy()
-independent[0] = -1
-
-assert values.tolist() == [10, 99, 30, 40]
-```
-
-Ownership and aliasing remain essential in numerical code.
-
-## 17. Visualization model
-
-Matplotlib's object-oriented interface uses:
-
-- **Figure:** complete output container;
-- **Axes:** plotting region with data coordinates;
-- **Artist:** rendered element such as line, text, or bar.
-
-Prefer:
-
-```text
-fig, ax = plt.subplots()
-ax.plot(...)
-```
-
-over implicit global-state plotting in reusable code [5].
-
-### 17.1 Chart selection
-
-| Analytical question | Starting chart |
-| --- | --- |
-| Distribution of one numeric variable | Histogram, box plot, empirical distribution |
-| Counts by category | Bar chart |
-| Numeric value over ordered time | Line plot |
-| Relationship between two numeric variables | Scatter plot |
-| Distribution by category | Side-by-side box or violin plot |
-| Matrix of values | Heatmap with interpretable scale |
-
-Chart choice depends on variable semantics, sample size, overlap, and uncertainty.
-
-### 17.2 Complete plot
-
-The following snippet requires the Matplotlib profile from Section 3:
-
-```python
-import matplotlib.pyplot as plt
-
-fig, ax = plt.subplots(figsize=(7, 4))
-
-for station, group in cleaned.groupby("station"):
-    ax.scatter(
-        group["temperature_c"],
-        group["humidity_pct"],
-        label=station,
-        s=60,
-    )
-
-ax.set(
-    title="Humidity versus temperature by station",
-    xlabel="Temperature (°C)",
-    ylabel="Relative humidity (%)",
-)
-ax.legend(title="Station")
-ax.grid(alpha=0.25)
-fig.tight_layout()
-
-plt.show()
-```
-
-Required plot elements:
-
-- informative title;
-- labelled axes with units;
-- legend when encodings need explanation;
-- readable scales;
-- distinguishable markers or lines beyond colour alone; and
-- caption or surrounding text stating dataset and transformation.
-
-<!-- TODO(media): Add a narrated plot-construction animation showing Figure, Axes, data marks, labels, legend, scale, and final interpretation. Suggested path: ../Assets/Module-12/matplotlib-anatomy.mp4 -->
-
-## 18. Visualization integrity
-
-Avoid:
-
-- truncated axes that exaggerate differences without disclosure;
-- three-dimensional effects that distort magnitude;
-- excessive categories or overlapping marks;
-- colour-only distinctions inaccessible to some readers;
-- unlabelled units;
-- dual axes that imply unsupported comparability;
-- smoothed lines that hide raw variation; and
-- causal language for observational association.
-
-Show uncertainty or sample size when it changes interpretation. Preserve raw or lightly transformed views alongside aggregates when aggregation can conceal variation.
-
-## 19. EDA sequence
-
-Use a repeatable order:
-
-1. **Establish provenance and observational unit.**
-2. **Load with explicit parsing assumptions.**
-3. **Validate schema and keys.**
-4. **Audit missingness, duplicates, ranges, and categories.**
-5. **Record cleaning decisions without destroying raw input.**
-6. **Calculate univariate summaries.**
-7. **Compare groups and relationships.**
-8. **Visualize with correct encodings and units.**
-9. **Investigate anomalies against source data.**
-10. **Report findings, limitations, and reproducibility metadata.**
-
-EDA is iterative: an unexpected chart can trigger a schema check, and a data-quality finding can invalidate earlier summaries.
-
-## 20. Common failure modes
-
-### 20.1 Trusting inferred dtype
-
-Identifiers can be parsed as numbers; dates can remain generic strings.
-
-### 20.2 Comparing missing values with equality
-
-Use `isna()` or `notna()` [3].
-
-### 20.3 Removing duplicates without an observational key
-
-Repeated rows may be legitimate observations.
-
-### 20.4 Chained assignment
-
-Ambiguous chained indexing can target a temporary object. Prefer one `loc` assignment.
-
-### 20.5 Confusing labels and positions
-
-Use `loc` for labels and `iloc` for integer positions.
-
-### 20.6 Aggregating identifiers
-
-Numeric storage does not imply quantitative meaning.
-
-### 20.7 Data leakage
-
-Do not derive cleaning or imputation parameters from evaluation data in a predictive workflow.
-
-### 20.8 Treating correlation as causation
-
-Observed association may reflect confounding, selection, measurement, or chance.
-
-### 20.9 Unreproducible plot
-
-Record source data, transformations, version profile, and plotting code.
-
-## 21. Guided practice
-
-### 21.1 Schema audit
-
-For the `readings` table, write a schema containing variable name, analytical type, storage dtype, unit, missing policy, and valid range.
-
-### 21.2 Missingness decision
-
-Compare dropping, median imputation, and retaining missing temperatures. State how each choice changes the estimand.
-
-### 21.3 Aggregation unit
-
-Explain the observational unit before and after grouping by station.
-
-### 21.4 Chart critique
-
-Review a bar chart with a y-axis starting at 95 for values from 96 to 100. State whether truncation is defensible and what disclosure is required.
-
-## 22. Independent practice
-
-### Exercise 1 — Data quality report
-
-Load a lecturer-provided CSV and report:
-
-- shape and schema;
-- candidate key;
-- missing counts and proportions;
-- duplicate counts;
-- numeric ranges;
-- category cardinalities; and
-- at least three quality findings.
-
-**Deliverable:** Markdown report plus reproducible code.
-
-### Exercise 2 — Cleaning pipeline
-
-Create a function that accepts a DataFrame and returns a cleaned copy.
-
-**Requirements:** no input mutation, explicit duplicate key, documented missing policy, validation assertions, and before/after row counts.
-
-### Exercise 3 — NumPy analysis
-
-Convert selected numeric columns to a NumPy array.
-
-**Deliverable:** shape, dtype, column means, standardized values, and an explanation of `axis`.
-
-### Exercise 4 — Visualization set
-
-Create:
-
-1. one univariate distribution plot;
-2. one category comparison;
-3. one two-numeric-variable relationship plot.
-
-Every chart must include units, descriptive labels, accessible encodings, and a two-sentence interpretation that avoids causal claims.
-
-### Exercise 5 — EDA technical report
-
-Write a 600–900 word report containing provenance, observational unit, quality decisions, three supported findings, two limitations, and environment versions.
-
-## 23. Knowledge check
-
-1. What does one DataFrame row represent?
-2. Why can storage dtype differ from analytical type?
-3. What should be checked immediately after `read_csv()`?
-4. Why is missing-value handling a domain decision?
-5. How do `loc` and `iloc` differ?
-6. What does `axis=0` mean for a two-dimensional NumPy aggregation?
-7. Why can a NumPy slice mutation affect its source?
-8. What does grouped aggregation change?
-9. What minimum metadata makes a plot interpretable?
-10. Why does EDA not establish causality?
-
-<details>
-<summary>Answer key</summary>
-
-1. The observational unit defined by the dataset contract.
-2. Storage describes representation; analytical type describes variable meaning and valid operations.
-3. Shape, labels, dtypes, representative rows, missingness, duplicates, and domain constraints.
-4. The cause and meaning of absence determine whether removal, imputation, retention, or recovery is valid.
-5. `loc` selects by labels and Boolean masks; `iloc` selects by integer position.
-6. Aggregate down the rows, returning one value per column.
-7. NumPy slicing commonly returns a view sharing underlying storage.
-8. The observational unit becomes one row per grouping combination and aggregation result.
-9. Title or caption, labelled axes, units, scale, encoding explanation, and data context.
-10. Association in observed data does not rule out confounding, selection effects, measurement error, or reverse direction.
-
-</details>
-
-## 24. Module synthesis
-
-Defensible EDA:
-
-```text
-provenance and observational unit
-    -> explicit schema
-    -> quality audit
-    -> documented transformation
-    -> numerical summary
-    -> appropriate visualization
-    -> qualified interpretation
-```
-
-pandas provides labelled tabular operations, NumPy provides homogeneous multidimensional computation, and Matplotlib provides explicit visual composition. Tool output becomes analysis only when assumptions, units, data quality, and inference boundaries are stated.
-
-## References
-
-1. pandas development team. “What Kind of Data Does pandas Handle?” *pandas 2.3.3 Documentation*. Accessed 31 August 2026. https://pandas.pydata.org/pandas-docs/version/2.3/getting_started/intro_tutorials/01_table_oriented.html
-2. pandas development team. “How Do I Read and Write Tabular Data?” *pandas 2.3.3 Documentation*. Accessed 31 August 2026. https://pandas.pydata.org/pandas-docs/version/2.3/getting_started/intro_tutorials/02_read_write.html
-3. pandas development team. “Working with Missing Data.” *pandas 2.3.3 Documentation*. Accessed 31 August 2026. https://pandas.pydata.org/pandas-docs/version/2.3/user_guide/missing_data.html
-4. NumPy developers. “NumPy: The Absolute Basics for Beginners.” *NumPy 2.2 Manual*. Accessed 31 August 2026. https://numpy.org/doc/2.2/user/absolute_beginners.html
-5. Matplotlib development team. “Quick Start Guide.” *Matplotlib Documentation*. Accessed 31 August 2026. https://matplotlib.org/stable/users/explain/quick_start.html
-
----
-
-**Previous module:** Module 11 — Searching Algorithms  
-**Next resource:** Practical notebooks (deferred)
+[Practicum 6 - Sorting, Searching, and Big O](Practicum-6.md)

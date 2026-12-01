@@ -4,7 +4,7 @@
 > **Programming language:** Python  
 > **Supported runtime:** Python 3.10 or later  
 > **Resource type:** Technical learning module  
-> **Practical notebook:** Deferred to `../Practice/Modul_10-11.ipynb`  
+> **Practical resources:** [Practicum 6 guide](Practicum-6.md) and [student notebook](../Practice/Modul_10-11.ipynb)
 > **Estimated study time:** 4 hours
 
 ## 1. Module scope
